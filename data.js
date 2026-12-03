@@ -10,20 +10,6 @@ const DATA = {
   "lat": -34.603297,
   "lon": -58.375072
  },
- "bike": {
-  "pickup": {
-   "id": "228",
-   "name": "010 - Madero UCA",
-   "lat": -34.6164879,
-   "lon": -58.3656683
-  },
-  "dropoff": {
-   "id": "132",
-   "name": "132 - Corrientes",
-   "lat": -34.6033685,
-   "lon": -58.372763
-  }
- },
  "stages": [
   {
    "title": "Tribunales",
@@ -155,19 +141,30 @@ const DATA = {
    ]
   },
   {
+   "title": "Ecobici a San Telmo",
+   "mode": "bike",
+   "bike": {
+    "pickup": {
+     "id": "57",
+     "name": "057 - Belgrano",
+     "lat": -34.61324972988651,
+     "lon": -58.370645128905494
+    },
+    "dropoff": {
+     "id": "196",
+     "name": "196 - Hospital Argerich",
+     "lat": -34.6277671,
+     "lon": -58.36602490000001
+    },
+    "ride_min": 7,
+    "to": "San Telmo"
+   },
+   "stops": []
+  },
+  {
    "title": "San Telmo y Puerto Madero",
    "mode": "walk",
    "stops": [
-    {
-     "id": "Av. Paseo Colón 746",
-     "addr": "Av. Paseo Colón 746",
-     "lat": -34.616329,
-     "lon": -58.368701,
-     "companies": [
-      "Interborders"
-     ],
-     "area": "San Telmo / Puerto Madero"
-    },
     {
      "id": "Av. Brasil 55",
      "addr": "Av. Brasil 55",
@@ -187,12 +184,38 @@ const DATA = {
       "Alonso Logistics"
      ],
      "area": "San Telmo / Puerto Madero"
+    },
+    {
+     "id": "Av. Paseo Colón 746",
+     "addr": "Av. Paseo Colón 746",
+     "lat": -34.616329,
+     "lon": -58.368701,
+     "companies": [
+      "Interborders"
+     ],
+     "area": "San Telmo / Puerto Madero"
     }
    ]
   },
   {
    "title": "Ecobici a Microcentro",
    "mode": "bike",
+   "bike": {
+    "pickup": {
+     "id": "137",
+     "name": "137 - Azopardo y Chile",
+     "lat": -34.6155977,
+     "lon": -58.3674923
+    },
+    "dropoff": {
+     "id": "132",
+     "name": "132 - Corrientes",
+     "lat": -34.6033685,
+     "lon": -58.372763
+    },
+    "ride_min": 8,
+    "to": "Microcentro"
+   },
    "stops": []
   },
   {
@@ -238,9 +261,9 @@ const DATA = {
   }
  ],
  "plan": {
-  "walk_min": 111,
-  "bike_min": 9,
-  "dock_min": 3,
+  "walk_min": 102,
+  "bike_min": 15,
+  "dock_min": 6,
   "computed": "2026-12-03"
  }
 };

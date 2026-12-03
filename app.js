@@ -10,8 +10,15 @@ const OFF_ROUTE_M = 40, REROUTE_MIN_MS = 20000, ARRIVE_M = 35;
 /* ---------- estado guardado en el dispositivo ---------- */
 const state = load();
 function load() {
-  const base = { stage: 0, bikeStep: 0, status: {}, contact: {}, note: {}, minutes: 5, full: false, alt: {}, gpsRoute: true };
-  try { return Object.assign(base, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return base; }
+  const base = { v: 2, stage: 0, bike: {}, status: {}, contact: {}, note: {}, minutes: 5, full: false, alt: {}, gpsRoute: true };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { }
+  if (saved.stage !== undefined && !saved.v) { // versión con una sola Ecobici: reubicar la etapa
+    saved.stage = [0, 1, 2, 4, 5, 6, 7][saved.stage] ?? 0;
+    saved.bike = saved.bikeStep ? { 5: saved.bikeStep } : {};
+    saved.alt = {}; delete saved.bikeStep; saved.v = 2;
+  }
+  return Object.assign(base, saved);
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* modo privado: sigue sin guardar */ } }
 
@@ -99,20 +106,20 @@ async function route(points, mode) {
 function stageStart(i) { // punto desde el que empieza la etapa i (si no hay GPS)
   for (let k = i - 1; k >= 0; k--) {
     const s = STAGES[k];
-    if (s.mode === 'bike') return { ...DATA.bike.dropoff, label: 'estación Ecobici' };
+    if (s.mode === 'bike') return bikeStation('dropoff', k);
     if (s.stops.length) return s.stops[s.stops.length - 1];
   }
   return DATA.start;
 }
-function bikeStation(kind) { // estación elegida (la planificada o una alternativa que eligió el usuario)
-  const alt = state.alt[kind];
-  return alt || DATA.bike[kind];
+function bikeStation(kind, i = state.stage) { // estación elegida (la planificada o una alternativa que eligió el usuario)
+  return state.alt[`${i}:${kind}`] || STAGES[i].bike[kind];
 }
 function target() {
   const s = STAGES[state.stage];
   if (s.mode === 'bike') {
-    if (state.bikeStep === 0) return { kind: 'pickup', mode: 'walk', p: bikeStation('pickup') };
-    if (state.bikeStep === 1) return { kind: 'dropoff', mode: 'bike', p: bikeStation('dropoff') };
+    const step = state.bike[state.stage] || 0;
+    if (step === 0) return { kind: 'pickup', mode: 'walk', p: bikeStation('pickup') };
+    if (step === 1) return { kind: 'dropoff', mode: 'bike', p: bikeStation('dropoff') };
     return { kind: 'stageDone' };
   }
   if (!s.stops.length) return { kind: 'end', mode: 'walk', p: DATA.end };
@@ -275,7 +282,7 @@ function render() {
   } else if (t.kind === 'pickup' || t.kind === 'dropoff') {
     const p = t.p, st = ecoState(p.id);
     $('tName').textContent = (t.kind === 'pickup' ? 'Retirá una bici en ' : 'Devolvé la bici en ') + 'Ecobici ' + p.name.replace(/^0*/, '');
-    $('tAddr').textContent = t.kind === 'pickup' ? 'Después pedaleás ~9 min hasta Microcentro' : 'Anclá la bici y seguí a pie';
+    $('tAddr').textContent = t.kind === 'pickup' ? `Después pedaleás ~${s.bike.ride_min} min hasta ${s.bike.to}` : 'Anclá la bici y seguí a pie';
     main.textContent = t.kind === 'pickup' ? '✓ Ya retiré la bici' : '✓ Ya devolví la bici';
     extra.innerHTML = ecoHtml(t.kind, p, st);
   } else if (t.kind === 'end') {
@@ -309,7 +316,7 @@ function ecoHtml(kind, p, st) {
       h += `<br>Alternativa: <b>${esc(a.name)}</b> a ${fmtDist(a.d)} (${kind === 'pickup' ? a.s.bikes + ' bicis' : a.s.docks + ' anclajes'}) <button data-alt="${kind}" data-id="${a.id}">Usar esta</button>`;
     }
   }
-  if (state.alt[kind]) h += `<br><button data-reset-alt="${kind}">Volver a la estación planificada</button>`;
+  if (state.alt[`${state.stage}:${kind}`]) h += `<br><button data-reset-alt="${kind}">Volver a la estación planificada</button>`;
   return h;
 }
 function renderMeta() {
@@ -371,7 +378,7 @@ async function drawStagePath() { // recorrido completo de la etapa (tenue) y, op
 }
 function stagePoints(i) {
   const s = STAGES[i];
-  if (s.mode === 'bike') return [ll(bikeStation('pickup')), ll(bikeStation('dropoff'))];
+  if (s.mode === 'bike') return [ll(bikeStation('pickup', i)), ll(bikeStation('dropoff', i))];
   const start = ll(stageStart(i));
   if (!s.stops.length) return [start, ll(DATA.end)];
   return [start, ...s.stops.map(ll)];
@@ -386,8 +393,8 @@ function setStage(i) {
 function mainAction() {
   const t = target();
   if (t.kind === 'stop') { t.p.companies.forEach(c => { state.status[c] = 'entregado'; }); save(); afterChange(); }
-  else if (t.kind === 'pickup') { state.bikeStep = 1; save(); afterChange(); }
-  else if (t.kind === 'dropoff') { state.bikeStep = 2; save(); setStage(state.stage + 1); }
+  else if (t.kind === 'pickup') { state.bike[state.stage] = 1; save(); afterChange(); }
+  else if (t.kind === 'dropoff') { state.bike[state.stage] = 2; save(); setStage(state.stage + 1); }
   else if (t.kind === 'end') { state.done = true; save(); openStages(); }
   else if (state.stage < STAGES.length - 1) setStage(state.stage + 1);
   else openStages();
@@ -431,9 +438,9 @@ function openStages() {
   const cvMin = pending.length * per;
   const total = plan.walk_min + plan.bike_min + plan.dock_min + ALL_COMPANIES.length * per;
   const stagesHtml = STAGES.map((s, i) => {
-    const done = s.mode === 'bike' ? state.bikeStep >= 2 : s.stops.length ? s.stops.every(stopDone) : !!state.done;
+    const done = s.mode === 'bike' ? (state.bike[i] || 0) >= 2 : s.stops.length ? s.stops.every(stopDone) : !!state.done;
     const cos = s.stops.flatMap(st => st.companies.map(c => `<div class="co"><span>${esc(c)}</span><span class="muted">${esc(st.addr)}</span>${state.status[c] ? `<span class="tag ${state.status[c]}">${STATUS[state.status[c]]}</span>` : ''}</div>`)).join('');
-    const sub = s.mode === 'bike' ? `Ecobici ${esc(DATA.bike.pickup.name)} → ${esc(DATA.bike.dropoff.name)} · ~${plan.bike_min} min` : s.stops.length ? '' : esc(DATA.end.name);
+    const sub = s.mode === 'bike' ? `Ecobici ${esc(s.bike.pickup.name)} → ${esc(s.bike.dropoff.name)} · ~${s.bike.ride_min} min` : s.stops.length ? '' : esc(DATA.end.name);
     return `<button class="stageItem ${i === state.stage ? 'cur' : ''} ${s.mode === 'bike' ? 'bike' : ''} ${done ? 'done' : ''}" data-stage="${i}">
       <span class="num">${done ? '✓' : i + 1}</span><span><span class="t">${s.mode === 'bike' ? '🚲 ' : '🚶 '}${esc(s.title)}</span><div class="s">${sub}</div>${cos}</span></button>`;
   }).join('');
@@ -445,7 +452,7 @@ function openStages() {
       <div class="totals">
         <span>Caminando</span><b>${plan.walk_min} min</b>
         <span>En Ecobici</span><b>${plan.bike_min} min</b>
-        <span>Retirar y devolver la bici</span><b>${plan.dock_min} min</b>
+        <span>Retirar y devolver las 2 bicis</span><b>${plan.dock_min} min</b>
         <span>Entregas (${ALL_COMPANIES.length} × ${per} min)</span><b>${ALL_COMPANIES.length * per} min</b>
         <span>Total aproximado</span><b>${fmtMin(total * 60)}</b>
         <span>Te queda por entregar</span><b>${pending.length} empresas · ${cvMin} min</b>
@@ -479,7 +486,7 @@ $('stagesBody').addEventListener('click', e => {
     save(); openStages(); setStage(state.stage); return;
   }
   if (e.target.id === 'resetBtn' && confirm('¿Borrar todo el progreso, contactos y notas de este teléfono?')) {
-    Object.assign(state, { stage: 0, bikeStep: 0, status: {}, contact: {}, note: {}, alt: {}, done: false }); save();
+    Object.assign(state, { stage: 0, bike: {}, status: {}, contact: {}, note: {}, alt: {}, done: false }); save();
     $('stagesDlg').close(); setStage(0);
   }
 });
@@ -495,10 +502,10 @@ document.addEventListener('click', e => {
   const alt = e.target.closest('[data-alt]');
   if (alt) {
     const i = eco.info.find(x => x.station_id === alt.dataset.id);
-    state.alt[alt.dataset.alt] = { id: i.station_id, name: i.name, lat: i.lat, lon: i.lon }; save(); nav.build(true); render();
+    state.alt[`${state.stage}:${alt.dataset.alt}`] = { id: i.station_id, name: i.name, lat: i.lat, lon: i.lon }; save(); nav.build(true); render();
   }
   const ra = e.target.closest('[data-reset-alt]');
-  if (ra) { delete state.alt[ra.dataset.resetAlt]; save(); nav.build(true); render(); }
+  if (ra) { delete state.alt[`${state.stage}:${ra.dataset.resetAlt}`]; save(); nav.build(true); render(); }
 });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 
