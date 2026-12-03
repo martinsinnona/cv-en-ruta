@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin señal. Red primero: si hay conexión, siempre la versión nueva.
-const CACHE = 'cvenruta-v3';
+const CACHE = 'cvenruta-v4';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

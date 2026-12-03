@@ -131,14 +131,13 @@ function previousPoint(t) {
 }
 
 /* ---------- GPS ---------- */
-const gps = { pos: null, acc: null, watch: null, error: null, follow: true, marker: null, circle: null };
+const gps = { pos: null, acc: null, watch: null, error: null, centerOnce: false, marker: null, circle: null };
 function startGPS(fromUser) {
   if (!('geolocation' in navigator)) { gps.error = 'Este navegador no tiene geolocalización. Podés usar la app manualmente.'; render(); return; }
   if (!window.isSecureContext) { gps.error = 'El GPS necesita HTTPS. Abrí la app desde su dirección https://'; render(); return; }
-  if (gps.watch !== null) { if (fromUser && gps.pos) { gps.follow = true; map.setView(gps.pos, Math.max(map.getZoom(), 17)); } return; }
+  if (gps.watch !== null) { if (fromUser && gps.pos) map.setView(gps.pos, Math.max(map.getZoom(), 17)); return; }
   gps.error = null;
   gps.watch = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-  if (fromUser) gps.follow = true;
   render();
 }
 function onPos(p) {
@@ -149,8 +148,8 @@ function onPos(p) {
     gps.circle = L.circle(gps.pos, { radius: gps.acc, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
     gps.marker = L.marker(gps.pos, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 1000, interactive: false }).addTo(map);
   } else { gps.marker.setLatLng(gps.pos); gps.circle.setLatLng(gps.pos).setRadius(gps.acc); }
-  if (gps.follow && first) map.setView(gps.pos, 17);
-  else if (gps.follow) map.panTo(gps.pos, { animate: true });
+  // El mapa no sigue al GPS: solo se centra una vez cuando tocás el botón de ubicación.
+  if (gps.centerOnce) { gps.centerOnce = false; map.setView(gps.pos, Math.max(map.getZoom(), 17)); }
   nav.onPosition(first);
   $('locBtn').className = 'fab on';
 }
@@ -165,7 +164,6 @@ function onPosErr(e) {
   $('locBtn').className = 'fab err';
   render();
 }
-map.on('dragstart', () => { gps.follow = false; });
 
 /* ---------- navegación: ruta activa, distancia restante, recálculo ---------- */
 const nav = {
@@ -189,7 +187,7 @@ const nav = {
       const color = t.mode === 'bike' ? getCss('--bike') : getCss('--walk');
       L.polyline(r.coords, { color: '#fff', weight: 9, opacity: .9 }).addTo(layers.route);
       L.polyline(r.coords, { color, weight: 6, opacity: 1, dashArray: t.mode === 'walk' ? '1 10' : null, lineCap: 'round' }).addTo(layers.route);
-      if (force || !gps.follow || !gps.pos) map.fitBounds(L.latLngBounds(r.coords).pad(.25), { paddingTopLeft: [0, 70], paddingBottomRight: [0, sheetH()], maxZoom: 17 });
+      if (force) map.fitBounds(L.latLngBounds(r.coords).pad(.25), { paddingTopLeft: [0, 70], paddingBottomRight: [0, sheetH()], maxZoom: 17 });
     } catch (e) {
       if (id !== this.reqId) return;
       this.err = navigator.onLine === false ? 'Sin conexión: no se puede calcular la ruta.' : 'El servicio de ruteo no respondió. No se muestra una línea recta en su lugar.';
@@ -383,7 +381,7 @@ function stagePoints(i) {
 function setStage(i) {
   state.stage = Math.max(0, Math.min(STAGES.length - 1, i)); save();
   ecoTick(STAGES[state.stage].mode === 'bike');
-  gps.follow = !!gps.pos; nav.build(true);
+  nav.build(true);
 }
 function mainAction() {
   const t = target();
@@ -394,7 +392,7 @@ function mainAction() {
   else if (state.stage < STAGES.length - 1) setStage(state.stage + 1);
   else openStages();
 }
-function afterChange() { nav.build(); render(); }
+function afterChange() { nav.build(true); render(); }
 
 function openMore(st) {
   const dlg = $('moreDlg');
@@ -534,8 +532,8 @@ if (!$('routeBtn')) { // HTML viejo en caché con app.js nuevo: crear el botón 
 $('routeBtn').onclick = () => setGpsRoute(!state.gpsRoute);
 routeBtnState();
 $('locBtn').onclick = () => {
-  if (gps.pos) { gps.follow = true; map.setView(gps.pos, Math.max(map.getZoom(), 17)); }
-  else { try { localStorage.setItem('cvenruta.gpsAsked', '1'); } catch { } startGPS(true); }
+  if (gps.pos) map.setView(gps.pos, Math.max(map.getZoom(), 17));
+  else { try { localStorage.setItem('cvenruta.gpsAsked', '1'); } catch { } gps.centerOnce = true; startGPS(true); }
 };
 $('moreDlg').addEventListener('close', render);
 window.addEventListener('online', () => { render(); if (nav.err) nav.build(); });
