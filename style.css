@@ -70,6 +70,14 @@ button { cursor: pointer; }
   display: grid; place-items: center;
   bottom: calc(var(--sheet-h, 220px) + 16px);
 }
+.fab.small { width: 44px; height: 44px; right: 20px; bottom: calc(var(--sheet-h, 220px) + 80px); }
+#routeBtn { color: var(--muted); }
+#routeBtn.on { color: #fff; background: var(--walk); }
+.toast {
+  position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--sheet-h, 220px) + 16px); max-width: calc(100% - 120px);
+  padding: 10px 14px; border-radius: 12px; background: #202124; color: #fff; font-size: 14px; box-shadow: var(--shadow);
+}
 .fab.on { color: var(--walk); }
 .fab.err { color: var(--warn); }
 

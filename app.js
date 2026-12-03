@@ -10,7 +10,7 @@ const OFF_ROUTE_M = 40, REROUTE_MIN_MS = 20000, ARRIVE_M = 35;
 /* ---------- estado guardado en el dispositivo ---------- */
 const state = load();
 function load() {
-  const base = { stage: 0, bikeStep: 0, status: {}, contact: {}, note: {}, minutes: 5, full: false, alt: {} };
+  const base = { stage: 0, bikeStep: 0, status: {}, contact: {}, note: {}, minutes: 5, full: false, alt: {}, gpsRoute: true };
   try { return Object.assign(base, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return base; }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* modo privado: sigue sin guardar */ } }
@@ -174,7 +174,7 @@ const nav = {
     const t = target();
     layers.route.clearLayers(); this.r = null; this.err = null;
     if (!t.p) { render(); return; }
-    const useGps = gps.pos && dist(gps.pos, ll(t.p)) < 15000;
+    const useGps = state.gpsRoute && gps.pos && dist(gps.pos, ll(t.p)) < 15000;
     const from = useGps ? gps.pos : ll(previousPoint(t));
     this.from = useGps ? 'gps' : 'manual';
     const pp = useGps ? null : previousPoint(t);
@@ -208,6 +208,7 @@ const nav = {
     return [left * (r.m / total), r.s * (left / total), best.d];
   },
   onPosition(first) {
+    if (!state.gpsRoute) { renderMeta(); return; } // ruta fija: el GPS solo mueve tu punto azul
     if (first) { this.build(); return; }
     const rem = this.remaining();
     if (this.from !== 'gps' && gps.pos) { this.build(); return; }
@@ -508,6 +509,24 @@ $('moreBtn').onclick = () => { const t = target(); if (t.kind === 'stop') openMo
 $('prevBtn').onclick = () => setStage(state.stage - 1);
 $('nextBtn').onclick = () => setStage(state.stage + 1);
 $('stagePill').onclick = openStages;
+function setGpsRoute(on) {
+  state.gpsRoute = on; save(); routeBtnState();
+  toast(on ? 'Ruta desde tu ubicación: activada' : 'Ruta fija desde la parada anterior');
+  nav.build(true);
+}
+function routeBtnState() {
+  const b = $('routeBtn');
+  b.classList.toggle('on', state.gpsRoute);
+  b.setAttribute('aria-pressed', String(state.gpsRoute));
+  b.setAttribute('aria-label', state.gpsRoute ? 'Desactivar ruta desde mi ubicación' : 'Activar ruta desde mi ubicación');
+}
+let toastTimer;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+}
+$('routeBtn').onclick = () => setGpsRoute(!state.gpsRoute);
+routeBtnState();
 $('locBtn').onclick = () => {
   if (gps.pos) { gps.follow = true; map.setView(gps.pos, Math.max(map.getZoom(), 17)); }
   else { try { localStorage.setItem('cvenruta.gpsAsked', '1'); } catch { } startGPS(true); }
