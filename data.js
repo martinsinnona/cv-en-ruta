@@ -1,9 +1,9 @@
 // Generado con Valhalla (OSM) y GBFS de Ecobici, 2026-12-03. Direcciones: lista del usuario, geocodificadas con Nominatim.
 const DATA = {
  "start": {
-  "name": "Estación Callao (línea B)",
-  "lat": -34.60442,
-  "lon": -58.392314
+  "name": "Estación Pasteur – AMIA (línea B)",
+  "lat": -34.604643,
+  "lon": -58.399474
  },
  "end": {
   "name": "Estación Florida (línea B)",
@@ -238,7 +238,7 @@ const DATA = {
   }
  ],
  "plan": {
-  "walk_min": 102,
+  "walk_min": 111,
   "bike_min": 9,
   "dock_min": 3,
   "computed": "2026-12-03"
