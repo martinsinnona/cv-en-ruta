@@ -525,6 +525,12 @@ function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
 }
+if (!$('routeBtn')) { // HTML viejo en caché con app.js nuevo: crear el botón igual
+  const b = document.createElement('button'); b.id = 'routeBtn'; b.className = 'fab small';
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l7.5 18-7.5-4-7.5 4z" fill="currentColor"/></svg>';
+  const t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.hidden = true;
+  document.body.append(b, t);
+}
 $('routeBtn').onclick = () => setGpsRoute(!state.gpsRoute);
 routeBtnState();
 $('locBtn').onclick = () => {

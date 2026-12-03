@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y sin señal. Red primero: si hay conexión, siempre la versión nueva.
-const CACHE = 'cvenruta-v2';
+const CACHE = 'cvenruta-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -8,6 +8,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   const shell = e.request.method === 'GET' && (u.origin === location.origin || u.href.startsWith('https://unpkg.com/leaflet@1.9.4/'));
   if (!shell) return; // rutas, Ecobici y mapas van siempre a la red
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; })
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
