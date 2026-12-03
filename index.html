@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CV en Ruta</title>
+<meta name="description" content="Recorrido a pie y en Ecobici para entregar CV en Capital Federal.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CV en Ruta">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Mapa"></div>
+
+<button id="stagePill" class="pill" aria-haspopup="dialog">
+  <span id="pillText">Cargando…</span>
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+<div id="banner" class="banner" hidden role="status"></div>
+
+<button id="locBtn" class="fab" aria-label="Centrar en mi ubicación">
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+<section id="sheet" class="sheet">
+  <div class="row top">
+    <span id="modeChip" class="chip"></span>
+    <span id="stageLabel" class="muted small"></span>
+    <span class="spacer"></span>
+    <button id="prevBtn" class="icon" aria-label="Etapa anterior"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="nextBtn" class="icon" aria-label="Etapa siguiente"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <h1 id="tName"></h1>
+  <div id="tAddr" class="muted"></div>
+  <div id="tMeta" class="meta"></div>
+  <div id="tExtra" class="extra"></div>
+  <div class="row actions">
+    <button id="mainBtn" class="primary"></button>
+    <button id="moreBtn" class="secondary" aria-label="Más opciones">Más</button>
+    <a id="gmapsBtn" class="secondary" target="_blank" rel="noopener" aria-label="Abrir en Google Maps">Maps</a>
+  </div>
+</section>
+
+<dialog id="moreDlg" class="dlg">
+  <div class="dlgHead"><h2 id="moreTitle">Opciones</h2><button class="icon close" data-close aria-label="Cerrar">✕</button></div>
+  <div id="moreBody"></div>
+</dialog>
+
+<dialog id="stagesDlg" class="dlg">
+  <div class="dlgHead"><h2>Recorrido</h2><button class="icon close" data-close aria-label="Cerrar">✕</button></div>
+  <div id="stagesBody"></div>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
